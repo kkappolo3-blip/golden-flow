@@ -9,8 +9,44 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SimulasiRouteImport } from './routes/simulasi'
+import { Route as RiwayatRouteImport } from './routes/riwayat'
+import { Route as RincianRouteImport } from './routes/rincian'
+import { Route as LaporanRouteImport } from './routes/laporan'
+import { Route as KalenderRouteImport } from './routes/kalender'
+import { Route as GrafikRouteImport } from './routes/grafik'
 import { Route as IndexRouteImport } from './routes/index'
 
+const SimulasiRoute = SimulasiRouteImport.update({
+  id: '/simulasi',
+  path: '/simulasi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RiwayatRoute = RiwayatRouteImport.update({
+  id: '/riwayat',
+  path: '/riwayat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RincianRoute = RincianRouteImport.update({
+  id: '/rincian',
+  path: '/rincian',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LaporanRoute = LaporanRouteImport.update({
+  id: '/laporan',
+  path: '/laporan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KalenderRoute = KalenderRouteImport.update({
+  id: '/kalender',
+  path: '/kalender',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GrafikRoute = GrafikRouteImport.update({
+  id: '/grafik',
+  path: '/grafik',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -19,28 +55,116 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/grafik': typeof GrafikRoute
+  '/kalender': typeof KalenderRoute
+  '/laporan': typeof LaporanRoute
+  '/rincian': typeof RincianRoute
+  '/riwayat': typeof RiwayatRoute
+  '/simulasi': typeof SimulasiRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/grafik': typeof GrafikRoute
+  '/kalender': typeof KalenderRoute
+  '/laporan': typeof LaporanRoute
+  '/rincian': typeof RincianRoute
+  '/riwayat': typeof RiwayatRoute
+  '/simulasi': typeof SimulasiRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/grafik': typeof GrafikRoute
+  '/kalender': typeof KalenderRoute
+  '/laporan': typeof LaporanRoute
+  '/rincian': typeof RincianRoute
+  '/riwayat': typeof RiwayatRoute
+  '/simulasi': typeof SimulasiRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/grafik'
+    | '/kalender'
+    | '/laporan'
+    | '/rincian'
+    | '/riwayat'
+    | '/simulasi'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/grafik'
+    | '/kalender'
+    | '/laporan'
+    | '/rincian'
+    | '/riwayat'
+    | '/simulasi'
+  id:
+    | '__root__'
+    | '/'
+    | '/grafik'
+    | '/kalender'
+    | '/laporan'
+    | '/rincian'
+    | '/riwayat'
+    | '/simulasi'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  GrafikRoute: typeof GrafikRoute
+  KalenderRoute: typeof KalenderRoute
+  LaporanRoute: typeof LaporanRoute
+  RincianRoute: typeof RincianRoute
+  RiwayatRoute: typeof RiwayatRoute
+  SimulasiRoute: typeof SimulasiRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/simulasi': {
+      id: '/simulasi'
+      path: '/simulasi'
+      fullPath: '/simulasi'
+      preLoaderRoute: typeof SimulasiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/riwayat': {
+      id: '/riwayat'
+      path: '/riwayat'
+      fullPath: '/riwayat'
+      preLoaderRoute: typeof RiwayatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rincian': {
+      id: '/rincian'
+      path: '/rincian'
+      fullPath: '/rincian'
+      preLoaderRoute: typeof RincianRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/laporan': {
+      id: '/laporan'
+      path: '/laporan'
+      fullPath: '/laporan'
+      preLoaderRoute: typeof LaporanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kalender': {
+      id: '/kalender'
+      path: '/kalender'
+      fullPath: '/kalender'
+      preLoaderRoute: typeof KalenderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/grafik': {
+      id: '/grafik'
+      path: '/grafik'
+      fullPath: '/grafik'
+      preLoaderRoute: typeof GrafikRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -53,7 +177,23 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  GrafikRoute: GrafikRoute,
+  KalenderRoute: KalenderRoute,
+  LaporanRoute: LaporanRoute,
+  RincianRoute: RincianRoute,
+  RiwayatRoute: RiwayatRoute,
+  SimulasiRoute: SimulasiRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
