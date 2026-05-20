@@ -1,46 +1,56 @@
-## Plan
+## Tujuan
 
-### 1. Hapus "White-label"
-- `src/components/app-shell.tsx` baris 59 → `Gibikey Studio`
-- `src/components/app-shell.tsx` baris 94 → `💎 Anggaran Keluarga · by Gibikey Studio`
-- `src/routes/__root.tsx` baris 50 → hapus kata "White-label" dari meta description
+Setiap tagihan bisa punya 2 tipe:
+1. **Sekali bayar** — tagihan jatuh di 1 tanggal saja (perilaku sekarang)
+2. **Rentang tanggal** — tagihan berulang setiap hari dari tgl mulai s/d tgl selesai (mis. uang jajan tgl 1–15)
 
-### 2. Sinkron HP ↔ PC dgn kode tetap `qwerty2026`
+## Perubahan
 
-**Aktifkan Lovable Cloud** (database online).
+### 1. Model data (`src/lib/budget.ts`)
 
-**Tabel** `sync_snapshots`:
-- `code` text PRIMARY KEY
-- `data` jsonb
-- `updated_at` timestamptz default now()
-- RLS aktif, policy: `SELECT` & `INSERT` & `UPDATE` untuk semua (anon) — aman karena akses dibatasi via server function yg hanya menerima kode tertentu
+Perluas tipe `Bill`:
+```
+type Bill = {
+  id: string;
+  name: string;
+  amount: number;            // untuk "sekali": total; untuk "rentang": nominal per hari
+  kind: "once" | "range";    // default "once" (backward compatible)
+  dueDay?: number;           // dipakai jika kind === "once"
+  startDay?: number;         // dipakai jika kind === "range" (1–31)
+  endDay?: number;           // dipakai jika kind === "range" (1–31)
+}
+```
+- Migrasi otomatis: bill lama tanpa `kind` dianggap `"once"`.
+- Fungsi `compute()` diupdate: saat membangun `dayBills`, untuk `kind: "range"` tagihan dimunculkan di setiap tanggal antara `startDay`–`endDay` (di-clamp ke jumlah hari di bulan tsb), dengan `amount` per hari.
+- `totalBills` jadi penjumlahan kontribusi nyata di bulan tsb (`amount × jumlah hari aktif` untuk range, `amount` untuk once).
 
-**Server functions** di `src/lib/sync.functions.ts`:
-- `pullSync()` → ambil row dgn code `qwerty2026`, return `data` (atau null)
-- `pushSync({ data })` → upsert ke code `qwerty2026`
+### 2. UI input tagihan (`src/routes/simulasi.tsx`)
 
-Kode `qwerty2026` di-hardcode di server side sbg konstanta — client tidak bisa override.
+Tiap baris tagihan: tambahkan toggle tipe (Sekali / Rentang).
+- Mode **Sekali**: field "Tanggal" (1–31) seperti sekarang.
+- Mode **Rentang**: dua field "Dari tgl" & "Sampai tgl" (1–31), label amount berubah jadi "Nominal per hari".
+- Validasi ringan: `start ≤ end`.
+- Sama untuk dialog "Template tagihan".
 
-**Integrasi `budget-store.tsx`:**
-- Saat hydrate: `pullSync()` dulu → kalau ada data cloud & lebih baru dari localStorage, pakai cloud
-- Saat `state` / `templates` / `history` berubah → debounce 1.2 detik → `pushSync({ data: {...semua...} })`
-- State indikator: `idle | syncing | synced | error`
+### 3. Tampilan turunan (otomatis ikut karena pakai `result.rows`)
 
-**UI — tampilkan kode di setiap header:**
-- Edit `src/components/sticky-header.tsx` → tambah baris kecil di pojok kanan atas:
-  - `🔑 Kode Sinkron: qwerty2026` + tombol Copy
-  - Indikator status sinkron (titik + label: "Tersinkron", "Menyimpan…", "Offline")
-- Karena `StickyHeader` dipakai di semua route (dashboard, simulasi, grafik, kalender, rincian, riwayat, laporan), kode otomatis muncul di mana-mana
+- **Kalender** (`kalender.tsx`) — hari di rentang akan otomatis berwarna emas + tooltip menampilkan tagihan harian itu.
+- **Rincian harian** (`rincian.tsx`) — kolom tagihan menampilkan baris yang sama setiap hari dalam rentang.
+- **Grafik** (`grafik.tsx`) — bar tetap emas pada hari yang ada tagihannya.
+- **Laporan WA/CSV/Copy** (`budget.ts` → `buildReportWA`, `buildCSV`) — di bagian "TAGIHAN", baris range ditulis: `Jajan — Rp20.000/hari × tgl 1–15 (total Rp300.000)`. Rincian harian tetap menampilkan kontribusi per hari.
 
-### Catatan
-- Sederhana & last-write-wins. Cocok utk 1 user multi-device. Jika edit di 2 device bersamaan, yg simpan terakhir menang.
-- localStorage tetap jadi cache offline — kalau Cloud lambat/down, app tetap jalan.
-- Kode `qwerty2026` sengaja gampang diingat sesuai permintaan; bisa diganti nanti via konstanta di kode.
+### 4. Insight (`compute`)
 
-### File yg disentuh
-- `src/components/app-shell.tsx` (hapus white-label)
-- `src/routes/__root.tsx` (hapus white-label)
-- `src/components/sticky-header.tsx` (tampilkan kode + status sinkron)
-- `src/lib/budget-store.tsx` (integrasi pull/push)
-- baru: `src/lib/sync.functions.ts` (server fn)
-- migration SQL: tabel `sync_snapshots`
+- `biggestBill` dihitung berdasarkan kontribusi nyata di bulan tsb (untuk range = `amount × jumlahHari`), supaya "tagihan terbesar" tetap akurat.
+- `hardestDay`, rasio, talangan, status — otomatis ikut karena dasar perhitungannya `rows`.
+
+## Yang tidak diubah
+
+- Sync `qwerty2026`, localStorage, layout, struktur halaman, sumber pemasukan.
+- Format laporan secara umum tetap; hanya baris tagihan range yang dapat notasi tambahan.
+
+## File yang disentuh
+
+- `src/lib/budget.ts` (tipe, migrasi, compute, formatter laporan)
+- `src/routes/simulasi.tsx` (form tagihan + template)
+- (otomatis terdampak, tidak perlu edit logika) `kalender.tsx`, `rincian.tsx`, `grafik.tsx`, `laporan.tsx`
