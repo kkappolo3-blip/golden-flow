@@ -242,7 +242,15 @@ export function buildReportWA(period: Period, incomes: IncomeSource[], bills: Bi
   lines.push(`Total: *${formatIDR(r.totalIncome)}*`);
   lines.push("");
   lines.push("🧾 *TAGIHAN*");
-  bills.forEach(b => lines.push(`• ${b.name} — *${formatIDR(b.amount)}* _(tgl ${b.dueDay})_`));
+  const Ndays = daysInMonth(period.year, period.month);
+  bills.forEach(b => {
+    if (b.kind === "range" && b.startDay && b.endDay) {
+      const days = billActiveDays(b, Ndays);
+      lines.push(`• ${b.name} — *${formatIDR(b.amount)}/hari* _(tgl ${b.startDay}–${b.endDay}, total ${formatIDR(b.amount * days.length)})_`);
+    } else {
+      lines.push(`• ${b.name} — *${formatIDR(b.amount)}* _(tgl ${b.dueDay})_`);
+    }
+  });
   lines.push(`Total: *${formatIDR(r.totalBills)}*`);
   lines.push("");
   lines.push("📊 *RINGKASAN*");
