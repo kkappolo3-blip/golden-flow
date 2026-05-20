@@ -288,7 +288,11 @@ function TemplatesCard() {
           <div key={t.id} className="flex items-center justify-between p-2.5 rounded-lg border border-border/60 bg-background/40">
             <div className="text-sm">
               <div className="font-medium">{t.name}</div>
-              <div className="text-xs text-muted-foreground">Tgl {t.dueDay} · {formatIDR(t.amount)}</div>
+              <div className="text-xs text-muted-foreground">
+                {t.kind === "range"
+                  ? `Tgl ${t.startDay}–${t.endDay} · ${formatIDR(t.amount)}/hari`
+                  : `Tgl ${t.dueDay} · ${formatIDR(t.amount)}`}
+              </div>
             </div>
             <div className="flex gap-1">
               <button onClick={() => useTemplate(t)} className="btn-gold px-2.5 py-1 rounded-md text-xs">+ Pakai</button>
