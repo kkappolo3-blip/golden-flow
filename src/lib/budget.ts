@@ -9,8 +9,11 @@ export type IncomeSource = {
 export type Bill = {
   id: string;
   name: string;
-  amount: number;
-  dueDay: number; // 1-31
+  amount: number;          // "once" → total; "range" → nominal per hari
+  dueDay: number;          // 1-31 (untuk "once"); untuk "range" diisi = startDay (legacy compat)
+  kind?: "once" | "range"; // default "once"
+  startDay?: number;       // 1-31 (untuk "range")
+  endDay?: number;         // 1-31 (untuk "range")
 };
 
 export type Period = {
