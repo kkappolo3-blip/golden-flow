@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useBudget } from "@/lib/budget-store";
 import { StickyHeader } from "@/components/sticky-header";
-import { formatIDR, shortDateID } from "@/lib/budget";
+import { formatIDR, shortDateID, billMonthlyTotal, daysInMonth } from "@/lib/budget";
 import { AlertTriangle, TrendingUp, Calendar, Wallet, PiggyBank, ShieldAlert, Award, History as HistoryIcon } from "lucide-react";
 
 export const Route = createFileRoute("/")({
