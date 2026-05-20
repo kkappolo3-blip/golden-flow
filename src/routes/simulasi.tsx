@@ -133,12 +133,13 @@ function BillsCard() {
 
   const add = () => {
     const id = uid();
-    setBills([...bills, { id, name: "Tagihan Baru", amount: 0, dueDay: 1 }]);
+    setBills([...bills, { id, name: "Tagihan Baru", amount: 0, dueDay: 1, kind: "once" }]);
     setEditingId(id);
   };
   const update = (id: string, patch: Partial<typeof bills[0]>) =>
     setBills(bills.map(b => b.id === id ? { ...b, ...patch } : b));
   const remove = (id: string) => setBills(bills.filter(b => b.id !== id));
+  const clamp = (n: number) => Math.min(N, Math.max(1, n || 1));
 
   const saveAsTemplate = (b: typeof bills[0]) => {
     if (!templates.find(t => t.name === b.name)) {
