@@ -47,7 +47,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Gibikey Studio · Anggaran Keluarga" },
-      { name: "description", content: "Tool perencanaan anggaran keluarga mewah — multi sumber pemasukan, insight pintar, kalender, laporan WA. White-label Gibikey Studio." },
+      { name: "description", content: "Tool perencanaan anggaran keluarga mewah — multi sumber pemasukan, insight pintar, kalender, laporan WA. by Gibikey Studio." },
       { name: "author", content: "Gibikey Studio" },
       { property: "og:title", content: "Gibikey Studio · Anggaran Keluarga" },
       { property: "og:description", content: "Perencana anggaran bulanan dengan tema mewah hitam-emas." },

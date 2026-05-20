@@ -1,9 +1,10 @@
-import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import {
   IncomeSource, Bill, Period, Simulation,
   loadState, saveState, loadHistory, saveHistory, loadTemplates, saveTemplates,
   compute, uid,
 } from "./budget";
+import { pullSync, pushSync } from "./sync.functions";
 
 type State = {
   period: Period;
@@ -23,6 +24,8 @@ const defaultState: State = {
   ],
 };
 
+export type SyncStatus = "idle" | "syncing" | "synced" | "error" | "offline";
+
 type Ctx = {
   state: State;
   setPeriod: (p: Period) => void;
@@ -35,26 +38,87 @@ type Ctx = {
   loadSimulation: (id: string) => void;
   removeSimulation: (id: string) => void;
   result: ReturnType<typeof compute>;
+  syncStatus: SyncStatus;
+  syncCode: string;
+  lastSyncedAt: string | null;
 };
 
 const BudgetCtx = createContext<Ctx | null>(null);
+const SYNC_CODE = "qwerty2026";
 
 export function BudgetProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(defaultState);
   const [templates, setTemplatesState] = useState<Bill[]>([]);
   const [history, setHistory] = useState<Simulation[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const pushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const skipNextPush = useRef(false);
 
+  // Hydrate: localStorage first (instant), then pull from cloud (override if newer/exists)
   useEffect(() => {
-    setState(loadState(defaultState));
-    setTemplatesState(loadTemplates());
-    setHistory(loadHistory());
+    const localState = loadState(defaultState);
+    const localTemplates = loadTemplates();
+    const localHistory = loadHistory();
+    setState(localState);
+    setTemplatesState(localTemplates);
+    setHistory(localHistory);
     setHydrated(true);
+
+    setSyncStatus("syncing");
+    pullSync()
+      .then((res) => {
+        if (res && res.json) {
+          try {
+            const cloud = JSON.parse(res.json) as Partial<{
+              state: State; templates: Bill[]; history: Simulation[];
+            }>;
+            skipNextPush.current = true;
+            if (cloud.state) setState(cloud.state);
+            if (cloud.templates) setTemplatesState(cloud.templates);
+            if (cloud.history) setHistory(cloud.history);
+            setLastSyncedAt(res.updatedAt);
+          } catch (e) {
+            console.error("Failed to parse cloud snapshot", e);
+          }
+        }
+        setSyncStatus("synced");
+      })
+      .catch((e) => {
+        console.error("pullSync failed", e);
+        setSyncStatus("offline");
+      });
   }, []);
 
+  // Persist to localStorage
   useEffect(() => { if (hydrated) saveState(state); }, [state, hydrated]);
   useEffect(() => { if (hydrated) saveTemplates(templates); }, [templates, hydrated]);
   useEffect(() => { if (hydrated) saveHistory(history); }, [history, hydrated]);
+
+  // Debounced cloud push
+  useEffect(() => {
+    if (!hydrated) return;
+    if (skipNextPush.current) {
+      skipNextPush.current = false;
+      return;
+    }
+    if (pushTimer.current) clearTimeout(pushTimer.current);
+    setSyncStatus("syncing");
+    pushTimer.current = setTimeout(() => {
+      const json = JSON.stringify({ state, templates, history });
+      pushSync({ data: { json } })
+        .then((res) => {
+          setLastSyncedAt(res.updatedAt);
+          setSyncStatus("synced");
+        })
+        .catch((e) => {
+          console.error("pushSync failed", e);
+          setSyncStatus("offline");
+        });
+    }, 1200);
+    return () => { if (pushTimer.current) clearTimeout(pushTimer.current); };
+  }, [state, templates, history, hydrated]);
 
   const result = useMemo(
     () => compute(state.period, state.incomes, state.bills),
@@ -86,6 +150,9 @@ export function BudgetProvider({ children }: { children: ReactNode }) {
     },
     removeSimulation: (id) => setHistory(h => h.filter(s => s.id !== id)),
     result,
+    syncStatus,
+    syncCode: SYNC_CODE,
+    lastSyncedAt,
   };
 
   return <BudgetCtx.Provider value={ctx}>{children}</BudgetCtx.Provider>;

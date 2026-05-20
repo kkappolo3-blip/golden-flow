@@ -56,7 +56,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="text-[10px] text-muted-foreground text-center pt-4 border-t border-border/50">
-            White-label · Gibikey Studio
+            Gibikey Studio
             <br />© {new Date().getFullYear()}
           </div>
         </div>
@@ -91,7 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
 
         <footer className="text-center text-xs text-muted-foreground py-6 border-t border-border/40">
-          💎 Anggaran Keluarga · White-label by <span className="text-gold font-semibold">Gibikey Studio</span>
+          💎 Anggaran Keluarga · by <span className="text-gold font-semibold">Gibikey Studio</span>
         </footer>
       </div>
     </div>
