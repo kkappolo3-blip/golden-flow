@@ -53,7 +53,7 @@ function Dashboard() {
           icon={<Award className="w-5 h-5" />}
           title="Tagihan Terbesar"
           value={result.biggestBill
-            ? `${result.biggestBill.name} — ${formatIDR(result.biggestBill.amount)}`
+            ? `${result.biggestBill.name} — ${formatIDR(billMonthlyTotal(result.biggestBill, daysInMonth(state.period.year, state.period.month)))}`
             : "Belum ada tagihan"}
           tone="default"
         />
