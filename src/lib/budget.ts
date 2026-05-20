@@ -153,12 +153,34 @@ export type ComputeResult = {
   status: "aman" | "waspada" | "darurat";
 };
 
+// Helper: tentukan kontribusi sebuah bill di bulan tsb
+export function billActiveDays(b: Bill, N: number): number[] {
+  if (b.kind === "range" && b.startDay && b.endDay) {
+    const s = Math.max(1, Math.min(N, b.startDay));
+    const e = Math.max(1, Math.min(N, b.endDay));
+    const lo = Math.min(s, e), hi = Math.max(s, e);
+    const days: number[] = [];
+    for (let d = lo; d <= hi; d++) days.push(d);
+    return days;
+  }
+  return [Math.max(1, Math.min(N, b.dueDay || 1))];
+}
+
+export function billMonthlyTotal(b: Bill, N: number): number {
+  return (b.amount || 0) * billActiveDays(b, N).length;
+}
+
 export function compute(period: Period, incomes: IncomeSource[], bills: Bill[]): ComputeResult {
   const N = daysInMonth(period.year, period.month);
   const totalIncome = incomes.reduce((s, i) => s + (i.amount || 0), 0);
-  const totalBills = bills.reduce((s, b) => s + (b.amount || 0), 0);
+  const totalBills = bills.reduce((s, b) => s + billMonthlyTotal(b, N), 0);
 
-  // Mode Gabung Total: harian = floor((income - bills) / N / 10000) * 10000
+  // Pre-compute bills per hari
+  const billsByDay: Bill[][] = Array.from({ length: N + 1 }, () => []);
+  bills.forEach(b => {
+    billActiveDays(b, N).forEach(d => billsByDay[d].push(b));
+  });
+
   let dailyBudget = 0;
   if (totalIncome > totalBills) {
     dailyBudget = Math.floor((totalIncome - totalBills) / N / 10000) * 10000;
@@ -168,35 +190,28 @@ export function compute(period: Period, incomes: IncomeSource[], bills: Bill[]):
   let cumulative = 0;
   for (let d = 1; d <= N; d++) {
     const iso = `${period.year}-${String(period.month).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-    const dayBills = bills.filter(b => b.dueDay === d);
+    const dayBills = billsByDay[d];
     const billsTotal = dayBills.reduce((s, b) => s + b.amount, 0);
     const incomeIn = incomes
       .filter(i => i.payDate === iso)
       .reduce((s, i) => s + i.amount, 0);
-    // Saldo harian: +pemasukan cair, -tagihan, -konsumsi harian
     cumulative += incomeIn - billsTotal - dailyBudget;
     rows.push({
-      date: iso,
-      day: d,
-      dailyBudget,
-      bills: dayBills,
-      billsTotal,
+      date: iso, day: d, dailyBudget,
+      bills: dayBills, billsTotal,
       total: dailyBudget - billsTotal,
-      incomeIn,
-      cumulative,
+      incomeIn, cumulative,
     });
   }
 
-  // Insights
   const hardestDay = rows.reduce<DailyRow | null>((best, r) =>
     !best || r.billsTotal > best.billsTotal ? r : best, null);
   const biggestBill = bills.reduce<Bill | null>((best, b) =>
-    !best || b.amount > best.amount ? b : best, null);
+    !best || billMonthlyTotal(b, N) > billMonthlyTotal(best, N) ? b : best, null);
   const ratio = totalIncome > 0 ? totalBills / totalIncome : 0;
   const safeDays = rows.filter(r => r.total > 0).length;
   const canSave = totalIncome - totalBills - dailyBudget * N;
 
-  // Talangan: |saldo terendah negatif|
   const lowestBalanceDay = rows.reduce<DailyRow | null>((low, r) =>
     !low || r.cumulative < low.cumulative ? r : low, null);
   const talangan = lowestBalanceDay && lowestBalanceDay.cumulative < 0
