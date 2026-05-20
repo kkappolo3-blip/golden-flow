@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useBudget } from "@/lib/budget-store";
 import { StickyHeader } from "@/components/sticky-header";
-import { formatIDR, shortDateID } from "@/lib/budget";
+import { formatIDR, shortDateID, billMonthlyTotal, daysInMonth } from "@/lib/budget";
 import { AlertTriangle, TrendingUp, Calendar, Wallet, PiggyBank, ShieldAlert, Award, History as HistoryIcon } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -53,7 +53,7 @@ function Dashboard() {
           icon={<Award className="w-5 h-5" />}
           title="Tagihan Terbesar"
           value={result.biggestBill
-            ? `${result.biggestBill.name} — ${formatIDR(result.biggestBill.amount)}`
+            ? `${result.biggestBill.name} — ${formatIDR(billMonthlyTotal(result.biggestBill, daysInMonth(state.period.year, state.period.month)))}`
             : "Belum ada tagihan"}
           tone="default"
         />

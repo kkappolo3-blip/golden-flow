@@ -133,12 +133,13 @@ function BillsCard() {
 
   const add = () => {
     const id = uid();
-    setBills([...bills, { id, name: "Tagihan Baru", amount: 0, dueDay: 1 }]);
+    setBills([...bills, { id, name: "Tagihan Baru", amount: 0, dueDay: 1, kind: "once" }]);
     setEditingId(id);
   };
   const update = (id: string, patch: Partial<typeof bills[0]>) =>
     setBills(bills.map(b => b.id === id ? { ...b, ...patch } : b));
   const remove = (id: string) => setBills(bills.filter(b => b.id !== id));
+  const clamp = (n: number) => Math.min(N, Math.max(1, n || 1));
 
   const saveAsTemplate = (b: typeof bills[0]) => {
     if (!templates.find(t => t.name === b.name)) {
@@ -157,6 +158,8 @@ function BillsCard() {
       <div className="scroll-card space-y-2 pr-1">
         {bills.map(b => {
           const isEditing = editingId === b.id;
+          const kind = b.kind ?? "once";
+          const isRange = kind === "range";
           return (
             <div key={b.id} className="p-3 rounded-lg border border-border/60 bg-background/40">
               {isEditing ? (
@@ -167,9 +170,19 @@ function BillsCard() {
                     className="w-full px-2 py-1.5 rounded-md bg-input/40 border border-border text-sm"
                     placeholder="Nama"
                   />
+                  <div className="flex gap-1 text-xs">
+                    <button
+                      onClick={() => update(b.id, { kind: "once" })}
+                      className={`flex-1 px-2 py-1.5 rounded-md border ${!isRange ? "btn-gold border-transparent" : "border-border bg-input/40"}`}
+                    >📌 Sekali bayar</button>
+                    <button
+                      onClick={() => update(b.id, { kind: "range", startDay: b.startDay ?? b.dueDay ?? 1, endDay: b.endDay ?? N })}
+                      className={`flex-1 px-2 py-1.5 rounded-md border ${isRange ? "btn-gold border-transparent" : "border-border bg-input/40"}`}
+                    >📅 Rentang tanggal</button>
+                  </div>
                   <div className="grid grid-cols-2 gap-2">
                     <label className="text-xs">
-                      Nominal
+                      {isRange ? "Nominal /hari" : "Nominal"}
                       <input
                         type="number"
                         value={b.amount}
@@ -177,16 +190,44 @@ function BillsCard() {
                         className="w-full mt-1 px-2 py-1.5 rounded-md bg-input/40 border border-border text-sm"
                       />
                     </label>
-                    <label className="text-xs">
-                      Tgl jatuh tempo (1-{N})
-                      <input
-                        type="number" min={1} max={N}
-                        value={b.dueDay}
-                        onChange={e => update(b.id, { dueDay: Math.min(N, Math.max(1, Number(e.target.value))) })}
-                        className="w-full mt-1 px-2 py-1.5 rounded-md bg-input/40 border border-border text-sm"
-                      />
-                    </label>
+                    {!isRange ? (
+                      <label className="text-xs">
+                        Tgl jatuh tempo (1-{N})
+                        <input
+                          type="number" min={1} max={N}
+                          value={b.dueDay}
+                          onChange={e => update(b.id, { dueDay: clamp(Number(e.target.value)) })}
+                          className="w-full mt-1 px-2 py-1.5 rounded-md bg-input/40 border border-border text-sm"
+                        />
+                      </label>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-1">
+                        <label className="text-xs">
+                          Dari tgl
+                          <input
+                            type="number" min={1} max={N}
+                            value={b.startDay ?? 1}
+                            onChange={e => update(b.id, { startDay: clamp(Number(e.target.value)) })}
+                            className="w-full mt-1 px-2 py-1.5 rounded-md bg-input/40 border border-border text-sm"
+                          />
+                        </label>
+                        <label className="text-xs">
+                          Sampai
+                          <input
+                            type="number" min={1} max={N}
+                            value={b.endDay ?? N}
+                            onChange={e => update(b.id, { endDay: clamp(Number(e.target.value)) })}
+                            className="w-full mt-1 px-2 py-1.5 rounded-md bg-input/40 border border-border text-sm"
+                          />
+                        </label>
+                      </div>
+                    )}
                   </div>
+                  {isRange && (
+                    <p className="text-[10px] text-muted-foreground">
+                      Total bulan ini: <b>{formatIDR(b.amount * Math.max(0, (Math.min(N, b.endDay ?? N) - Math.min(N, b.startDay ?? 1) + 1)))}</b>
+                    </p>
+                  )}
                   <div className="flex gap-2">
                     <button onClick={() => setEditingId(null)} className="btn-gold px-3 py-1.5 rounded-md text-xs flex items-center gap-1">
                       <Save className="w-3 h-3" /> Save
@@ -203,7 +244,11 @@ function BillsCard() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="font-medium text-sm truncate">{b.name}</div>
-                    <div className="text-xs text-muted-foreground">Tgl {b.dueDay} · {formatIDR(b.amount)}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {isRange
+                        ? `Tgl ${b.startDay}–${b.endDay} · ${formatIDR(b.amount)}/hari`
+                        : `Tgl ${b.dueDay} · ${formatIDR(b.amount)}`}
+                    </div>
                   </div>
                   <div className="flex gap-1">
                     <button onClick={() => setEditingId(b.id)} className="p-1.5 rounded-md hover:bg-accent/50">
@@ -243,7 +288,11 @@ function TemplatesCard() {
           <div key={t.id} className="flex items-center justify-between p-2.5 rounded-lg border border-border/60 bg-background/40">
             <div className="text-sm">
               <div className="font-medium">{t.name}</div>
-              <div className="text-xs text-muted-foreground">Tgl {t.dueDay} · {formatIDR(t.amount)}</div>
+              <div className="text-xs text-muted-foreground">
+                {t.kind === "range"
+                  ? `Tgl ${t.startDay}–${t.endDay} · ${formatIDR(t.amount)}/hari`
+                  : `Tgl ${t.dueDay} · ${formatIDR(t.amount)}`}
+              </div>
             </div>
             <div className="flex gap-1">
               <button onClick={() => useTemplate(t)} className="btn-gold px-2.5 py-1 rounded-md text-xs">+ Pakai</button>
