@@ -1,11 +1,12 @@
 import { useBudget } from "@/lib/budget-store";
 import { formatIDR, monthName, buildReportWA } from "@/lib/budget";
-import { Share2, Save } from "lucide-react";
+import { Share2, Save, Copy, Check, Cloud, CloudOff, Loader2 } from "lucide-react";
 import { useState } from "react";
 
 export function StickyHeader() {
-  const { state, result, saveSimulation } = useBudget();
+  const { state, result, saveSimulation, syncCode, syncStatus, lastSyncedAt } = useBudget();
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const onShare = () => {
     const txt = buildReportWA(state.period, state.incomes, state.bills, result);
@@ -17,8 +18,21 @@ export function StickyHeader() {
     setSavedAt(new Date().toLocaleTimeString("id-ID"));
     setTimeout(() => setSavedAt(null), 2500);
   };
+  const onCopyCode = async () => {
+    await navigator.clipboard.writeText(syncCode);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
 
   const statusColor = result.status === "darurat" ? "text-destructive" : result.status === "waspada" ? "text-warning" : "text-success";
+
+  const syncLabel =
+    syncStatus === "syncing" ? "Menyimpan…" :
+    syncStatus === "synced" ? (lastSyncedAt ? `Tersinkron ${new Date(lastSyncedAt).toLocaleTimeString("id-ID")}` : "Tersinkron") :
+    syncStatus === "offline" ? "Offline" :
+    syncStatus === "error" ? "Gagal sinkron" : "Lokal";
+  const SyncIcon = syncStatus === "syncing" ? Loader2 : syncStatus === "synced" ? Cloud : CloudOff;
+  const syncColor = syncStatus === "synced" ? "text-success" : syncStatus === "syncing" ? "text-gold" : "text-muted-foreground";
 
   return (
     <div className="sticky top-0 lg:top-0 z-10 -mx-4 lg:-mx-8 px-4 lg:px-8 py-4 backdrop-blur-xl bg-background/70 border-b border-border/50 mb-6">
@@ -40,6 +54,22 @@ export function StickyHeader() {
             <button onClick={onShare} className="btn-gold px-4 py-2 rounded-lg text-sm flex items-center gap-2">
               <Share2 className="w-4 h-4" /> Share WA
             </button>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
+          <button
+            onClick={onCopyCode}
+            title="Klik untuk salin kode"
+            className="glass-card-gold px-3 py-1.5 rounded-lg flex items-center gap-2 hover:opacity-90"
+          >
+            <span className="text-muted-foreground">🔑 Kode Sinkron:</span>
+            <span className="font-mono font-bold text-gold tracking-wider">{syncCode}</span>
+            {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5 opacity-60" />}
+          </button>
+          <div className={`flex items-center gap-1.5 ${syncColor}`}>
+            <SyncIcon className={`w-3.5 h-3.5 ${syncStatus === "syncing" ? "animate-spin" : ""}`} />
+            <span>{syncLabel}</span>
           </div>
         </div>
 
