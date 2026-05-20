@@ -262,7 +262,7 @@ export function buildReportWA(period: Period, incomes: IncomeSource[], bills: Bi
   lines.push("");
   lines.push("🔥 *INSIGHT*");
   if (r.hardestDay) lines.push(`• Hari terberat: _tgl ${r.hardestDay.day}_ — ${formatIDR(r.hardestDay.billsTotal)}`);
-  if (r.biggestBill) lines.push(`• Tagihan terbesar: _${r.biggestBill.name}_ — ${formatIDR(r.biggestBill.amount)}`);
+  if (r.biggestBill) lines.push(`• Tagihan terbesar: _${r.biggestBill.name}_ — ${formatIDR(billMonthlyTotal(r.biggestBill, Ndays))}`);
   lines.push(`• Hari aman: *${r.safeDays}* dari ${r.rows.length}`);
   if (r.ratio > 0.7) lines.push("🚨 _Rasio tagihan >70% — kondisi darurat!_");
   lines.push("");
