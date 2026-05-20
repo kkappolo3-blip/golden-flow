@@ -91,7 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
 
         <footer className="text-center text-xs text-muted-foreground py-6 border-t border-border/40">
-          💎 Anggaran Keluarga · White-label by <span className="text-gold font-semibold">Gibikey Studio</span>
+          💎 Anggaran Keluarga · by <span className="text-gold font-semibold">Gibikey Studio</span>
         </footer>
       </div>
     </div>
